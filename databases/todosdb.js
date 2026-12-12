@@ -101,6 +101,7 @@ export const addTodo = async (newTodo) => {
 }
 
 
+
 // Update an existing todo
 export const updateTodo = async (id, updatedTodo) => {
     let conn
@@ -108,29 +109,50 @@ export const updateTodo = async (id, updatedTodo) => {
     try {
         conn = await pool.getConnection()
 
-        const result = await conn.query(
-            `UPDATE todoitems
-             SET title = ?, description = ?, state = ?, dueDate = ?, updatedAt = NOW()
-             WHERE id = ?`,
-            [
-                updatedTodo.title,
-                updatedTodo.description || null,
-                updatedTodo.state || 'todo',
-                updatedTodo.dueDate || null,
-                id
-            ]
-        )
+        const fields = []
+        const values = []
 
-        if (result.affectedRows === 0) {
-            return null
+        if (updatedTodo.title !== undefined) {
+            fields.push('title = ?')
+            values.push(updatedTodo.title)
         }
+
+        if (updatedTodo.description !== undefined) {
+            fields.push('description = ?')
+            values.push(updatedTodo.description)
+        }
+
+        if (updatedTodo.state !== undefined) {
+            fields.push('state = ?')
+            values.push(updatedTodo.state)
+        }
+
+        if (updatedTodo.dueDate !== undefined) {
+            fields.push('dueDate = ?')
+            values.push(updatedTodo.dueDate)
+        }
+
+        if (fields.length === 0) {
+            return await getTodoById(id)
+        }
+
+        fields.push('updatedAt = NOW()')
+        values.push(id)
+
+        const query = `
+            UPDATE todoitems
+            SET ${fields.join(', ')}
+            WHERE id = ?
+        `
+
+        await conn.query(query, values)
 
         const rows = await conn.query(
             'SELECT id, title, description, state, dueDate, createdAt, updatedAt FROM todoitems WHERE id = ?',
             [id]
         )
 
-        return rows[0] || null
+        return rows.length > 0 ? rows[0] : null
 
     } catch (error) {
         console.error('Database error:', error)
@@ -139,6 +161,7 @@ export const updateTodo = async (id, updatedTodo) => {
         if (conn) conn.release()
     }
 }
+
 
 
 // Delete a todo

@@ -23,16 +23,19 @@ The API allows users to create, read, update and delete Todo items stored in a M
 ```text
 graphql-todo-api/
 │
+├── databases/
+│   ├── mariadb.js
+│   └── todosdb.js
+│
 ├── app.js
-├── typedefs.js
-├── resolvers.js
 ├── config.js
 ├── .env
+├── .gitignore
 ├── package.json
-│
-└── databases/
-    ├── mariadb.js
-    └── todosdb.js
+├── package-lock.json
+├── readme.md
+├── resolvers.js
+└── typedefs.js
 ```
 
 ### Main files and their purposes
@@ -43,7 +46,7 @@ This is the main application file. It creates the Apollo Server, connects the sc
 
 **typedefs.js**
 
-This file contains the GraphQL schema. It defines the Todo object, input type, queries and mutations available through the API.
+This file contains the GraphQL schema. It defines the Todo object, input types, queries, mutations and the TodoState enum.
 
 **resolvers.js**
 
@@ -65,6 +68,10 @@ This file contains the database operations. It uses SQL queries to retrieve, ins
 
 This file stores the database connection configuration and environment variables.
 
+**.gitignore**
+
+This file excludes the `node_modules` folder from Git.
+
 ## 4. Understanding the GraphQL Implementation
 
 ### 4.1 GraphQL Schema
@@ -83,7 +90,16 @@ The `Todo` type describes the structure of a Todo item. It contains:
 - createdAt
 - updatedAt
 
-The `TodoInput` type defines the information required when creating or updating a Todo item.
+The `TodoState` enum restricts the state values to:
+
+- todo
+- doing
+- done
+
+The schema contains two input types:
+
+- `TodoInput` – Used when creating a new Todo item. The title is required.
+- `UpdateTodoInput` – Used when updating an existing Todo item. All fields are optional, allowing clients to update only the fields they provide.
 
 The schema contains two main operation types:
 
@@ -103,7 +119,7 @@ Mutations are used to change data in the database.
 The implemented mutations are:
 
 - `addTodo` – Creates a new Todo item.
-- `updateTodo` – Updates an existing Todo item.
+- `updateTodo` – Updates an existing Todo item. It supports partial updates.
 - `deleteTodo` – Deletes a Todo item using its ID.
 
 ### 4.2 Resolvers
@@ -164,6 +180,7 @@ query {
   getAllTodos {
     id
     title
+    description
     state
   }
 }
@@ -173,7 +190,7 @@ query {
 
 ```graphql
 query {
-  getAllTodos(state: "todo") {
+  getAllTodos(state: todo) {
     id
     title
     state
@@ -210,7 +227,7 @@ mutation {
   addTodo(newTodo: {
     title: "Learn GraphQL"
     description: "Practise GraphQL queries"
-    state: "todo"
+    state: todo
     dueDate: "2026-12-20 12:00:00"
   }) {
     id
@@ -226,6 +243,10 @@ mutation {
 
 ### 5.5 Update a Todo
 
+The update mutation supports both full and partial updates.
+
+Example of updating multiple fields:
+
 ```graphql
 mutation {
   updateTodo(
@@ -233,7 +254,7 @@ mutation {
     updatedTodo: {
       title: "Updated Todo"
       description: "Updated description"
-      state: "doing"
+      state: doing
       dueDate: "2026-12-22 12:00:00"
     }
   ) {
@@ -247,6 +268,27 @@ mutation {
 }
 ```
 
+Example of updating only the state:
+
+```graphql
+mutation {
+  updateTodo(
+    id: "YOUR_TODO_ID"
+    updatedTodo: {
+      state: doing
+    }
+  ) {
+    id
+    title
+    description
+    state
+    updatedAt
+  }
+}
+```
+
+When only one field is provided, the other fields remain unchanged.
+
 ### 5.6 Delete a Todo
 
 ```graphql
@@ -254,6 +296,8 @@ mutation {
   deleteTodo(id: "YOUR_TODO_ID")
 }
 ```
+
+The mutation returns `true` when the Todo item is successfully deleted and `false` when the specified ID does not exist.
 
 ## 6. Running the Project
 
@@ -265,7 +309,7 @@ npm install
 
 ### Step 2: Configure environment variables
 
-Create a `.env` file in the project root and configure the database connection.
+The `.env` file is located in the project root and contains the database connection configuration.
 
 Required database variables:
 
@@ -303,6 +347,8 @@ The following operations were tested using Apollo Sandbox:
 | Get one Todo by ID | Passed |
 | Add a new Todo | Passed |
 | Update an existing Todo | Passed |
+| Partial update of a Todo | Passed |
+| Reject invalid state values | Passed |
 | Delete a Todo | Passed |
 
 The tests confirmed that the GraphQL operations successfully interact with the MariaDB database.
@@ -316,8 +362,10 @@ I learned that:
 - A GraphQL schema defines the available data types, queries and mutations.
 - Queries are used to retrieve data.
 - Mutations are used to create, update and delete data.
+- Enums restrict input values to a predefined set of values.
 - Resolvers connect GraphQL operations to JavaScript functions.
 - Database functions execute SQL queries to interact with MariaDB.
+- Partial updates allow clients to modify only the fields they provide.
 - Apollo Server receives GraphQL requests and returns the results.
 
 I also learned how the schema, resolvers and database operations work together to create a complete GraphQL API.
