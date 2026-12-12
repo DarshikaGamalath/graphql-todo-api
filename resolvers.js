@@ -70,6 +70,10 @@ export const resolvers = {
 
         updateTodo: async (parent, args) => {
 
+            if (args.updatedTodo.title === null) {
+                throw new Error('Todo title cannot be null')
+            }
+
             if (args.updatedTodo.title !== undefined &&
                 !args.updatedTodo.title.trim()) {
                 throw new Error('Todo title cannot be empty')
